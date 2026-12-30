@@ -1,0 +1,32 @@
+# 构建产物
+app/FeiZhuoDeskBox.exe
+app/FzDeskBox_updater.exe
+dist/
+build/
+*.o
+*.obj
+*.res
+
+# 发布包（体积大，走 GitHub Releases 或官网下载）
+site/download/
+site/upload/
+*.exe
+*.zip
+!app/update.json
+
+# 部署与密钥，绝不能提交
+_deploy/
+*.pem
+*.ppk
+id_*
+*.pub
+
+# 本机验证图与快捷方式
+预览-*.png
+*.lnk
+*.log
+
+# 系统垃圾
+Thumbs.db
+desktop.ini
+.DS_Store

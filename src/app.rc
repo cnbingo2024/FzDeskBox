@@ -1,0 +1,33 @@
+// app.rc —— 程序图标 + 版本信息（windres 编译后链进 exe）
+#include <windows.h>
+
+IDI_APPICON ICON "app.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     23,2,3,0
+PRODUCTVERSION  23,2,3,0
+FILEFLAGSMASK   0x3fL
+FILEFLAGS       0x0L
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404B0"
+        BEGIN
+            VALUE "CompanyName",      "飞卓软件 FzDesker"
+            VALUE "FileDescription",  "桌面盒子（FzDeskBox）"
+            VALUE "FileVersion",      "23.2.3"
+            VALUE "InternalName",     "FeiZhuoDeskBox"
+            VALUE "LegalCopyright",   "Copyright (C) 2026 飞卓软件 FzDesker"
+            VALUE "OriginalFilename", "FeiZhuoDeskBox.exe"
+            VALUE "ProductName",      "桌面盒子"
+            VALUE "ProductVersion",   "23.2.3"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END
