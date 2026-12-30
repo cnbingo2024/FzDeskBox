@@ -4,7 +4,7 @@
 
 #define AppName        "桌面盒子"
 #define AppNameEn      "FeiZhuo DeskBox"
-#define AppVersion     "23.2.3"
+#define AppVersion     "23.2.4"
 #define AppPublisher   "飞卓软件 FzDesker"
 #define AppURL         "https://www.80pm.com"
 #define AppExeName     "FeiZhuoDeskBox.exe"
@@ -29,7 +29,7 @@ PrivilegesRequiredOverridesAllowed=commandline
 MinVersion=10.0
 
 OutputDir=..\..
-OutputBaseFilename=桌面盒子_v23.2.3_安装包
+OutputBaseFilename=桌面盒子_v23.2.4_安装包
 SetupIconFile=app.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 UninstallDisplayName={#AppName} {#AppVersion}

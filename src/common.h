@@ -38,6 +38,7 @@ using std::min;
 #define WM_DESKBOX_ICONMENU   (WM_APP + 8) // 请求弹出盒内图标右键菜单 wParam=boxId lParam=MAKELPARAM(idx, pt.x<<16?) 见实现
 #define WM_DESKBOX_KEYACTION  (WM_APP + 9) // 键盘操作：wParam=1 放回桌面 / 2 全选 / 3 移动选择 lParam=MAKELONG(dx,dy)
 #define WM_DESKBOX_RUBBER     (WM_APP + 10)// 框选刷新：wParam=1 结束（落定选择）/ 0 进行中（只需重绘）
+#define WM_DESKBOX_UPDATE_READY (WM_APP + 11) // 启动时的后台更新检查抓到了新版本，请宿主窗口弹提示
 
 // ---------------------------------------------------------------- 应用信息
 #define APP_NAME        L"FeiZhuoDeskBox"

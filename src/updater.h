@@ -5,7 +5,7 @@
 
 inline const wchar_t* kAppTitle    = L"桌面盒子（FzDeskBox）";
 inline const wchar_t* kAppVendor   = L"飞卓软件 FzDesker";
-inline const wchar_t* kAppVersion  = L"23.2.3";                          // 当前版本，在线更新拿它比大小
+inline const wchar_t* kAppVersion  = L"23.2.4";                          // 当前版本，在线更新拿它比大小
 inline const wchar_t* kAppWebsite  = L"https://www.80pm.com";
 inline const wchar_t* kAppSlug     = L"fzdeskbox";                        // 工具站产品 slug（反馈、下载页）
 inline const wchar_t* kUpdateUrl   = L"https://tools.80pm.com/fzdeskbox/version.json";
@@ -53,6 +53,16 @@ bool RenderAboutPng(const wchar_t* path);
 bool CaptureAboutPng(const wchar_t* path);
 // 手动或自动检查更新；silent=true 时"已是最新"不打扰用户
 void CheckAndOffer(HWND owner, bool silent);
+
+// 启动时自动检查：后台线程等 delayMs 后联网查一次，有新版就 PostMessage(host, WM_DESKBOX_UPDATE_READY)，
+// 由宿主窗口调用 OfferPendingUpdate() 弹「发现新版本」确认框。
+// 细节：每天最多自动查一次（%APPDATA%\FeiZhuoDeskBox\last_update_check.txt 记日期），
+//       网络失败/已是最新都静默只写日志，绝不打扰用户。
+void StartAutoCheck(HWND host, int delayMs);
+// 宿主窗口收到 WM_DESKBOX_UPDATE_READY 后调用：把后台查到的结果弹成确认框
+void OfferPendingUpdate(HWND owner);
+// 今天是否已经自动查过（自测与日志用）
+bool AutoCheckedToday();
 
 // 使用统计：后台线程上报一次事件（失败静默，3 秒超时，不重试）
 // event 传 nullptr/空 = "start"；功能点传 "feature_xxx"；升级成功传 "update"

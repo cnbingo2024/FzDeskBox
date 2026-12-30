@@ -1,7 +1,7 @@
 {
   "name": "fzdeskbox",
   "productName": "桌面盒子",
-  "version": "23.2.3",
+  "version": "23.2.4",
   "description": "桌面盒子（FzDeskBox）——Windows 桌面图标整理工具，C++17 + Win32 + GDI+ 单文件 exe",
   "author": "飞卓软件 FzDesker",
   "homepage": "https://www.80pm.com",

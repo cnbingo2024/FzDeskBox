@@ -4,8 +4,8 @@
 IDI_APPICON ICON "app.ico"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION     23,2,3,0
-PRODUCTVERSION  23,2,3,0
+FILEVERSION     23,2,4,0
+PRODUCTVERSION  23,2,4,0
 FILEFLAGSMASK   0x3fL
 FILEFLAGS       0x0L
 FILEOS          VOS_NT_WINDOWS32
@@ -18,12 +18,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "飞卓软件 FzDesker"
             VALUE "FileDescription",  "桌面盒子（FzDeskBox）"
-            VALUE "FileVersion",      "23.2.3"
+            VALUE "FileVersion",      "23.2.4"
             VALUE "InternalName",     "FeiZhuoDeskBox"
             VALUE "LegalCopyright",   "Copyright (C) 2026 飞卓软件 FzDesker"
             VALUE "OriginalFilename", "FeiZhuoDeskBox.exe"
             VALUE "ProductName",      "桌面盒子"
-            VALUE "ProductVersion",   "23.2.3"
+            VALUE "ProductVersion",   "23.2.4"
         END
     END
     BLOCK "VarFileInfo"

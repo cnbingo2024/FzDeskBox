@@ -364,6 +364,13 @@ static LRESULT CALLBACK HostProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         app.Canvas().Paint(true);
         return 0;
 
+    case WM_DESKBOX_UPDATE_READY:
+        // 启动后的后台检查抓到了新版本：在这里（UI 线程）弹确认框
+        Log(L"收到更新就绪消息，开始弹确认框");
+        updater::OfferPendingUpdate(h);
+        Log(L"确认框已关闭");
+        return 0;
+
     case WM_DESKBOX_CURSOR:
         if (g_input.Cursor()) ::SetCursor(g_input.Cursor());
         return 0;
@@ -1454,6 +1461,9 @@ int WINAPI wWinMain(HINSTANCE hInst, HINSTANCE, LPWSTR, int) {
 
     // 使用统计：界面起来之后报一次 start（后台线程，失败静默，不影响使用）
     updater::TrackAsync(nullptr);
+
+    // 启动 6 秒后自动检查更新（后台线程，每天最多一次；有新版才弹「发现新版本」）
+    updater::StartAutoCheck(host, 6000);
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0)) {

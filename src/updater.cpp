@@ -4,10 +4,13 @@
 //   2) 更新包先下到临时目录、校验大小，再交给一个临时 .cmd 在本进程退出后替换 exe；
 //   3) 公司名 / 官网 / 版本号都来自 updater.h 的常量，界面不写死。
 #include "updater.h"
+#include "config.h"
 #include <winhttp.h>
 #include <shlobj.h>
 #include <wincrypt.h>
 #include <cctype>
+#include <thread>
+#include <mutex>
 
 #pragma comment(lib, "winhttp.lib")
 #pragma comment(lib, "advapi32.lib")
@@ -708,6 +711,8 @@ void ShowAbout(HWND owner) {
     if (owner) { EnableWindow(owner, TRUE); SetForegroundWindow(owner); }
 }
 
+static void OfferNewVersion(HWND owner, const Info& info);
+
 void CheckAndOffer(HWND owner, bool silent) {
     HCURSOR old = SetCursor(LoadCursorW(nullptr, IDC_WAIT));
     Info info = Check();
@@ -718,7 +723,7 @@ void CheckAndOffer(HWND owner, bool silent) {
             std::wstring msg = L"检查更新失败：\n\n" + info.error +
                                L"\n\n检查地址：\n" + EffectiveUrl() +
                                L"\n\n可以稍后再试，或访问官网手动下载：" + kAppWebsite;
-            MessageBoxW(owner, msg.c_str(), L"在线更新", MB_ICONWARNING | MB_OK);
+            MessageBoxW(owner, msg.c_str(), L"在线更新", MB_ICONWARNING | MB_OK | MB_TOPMOST | MB_SETFOREGROUND);
         }
         return;
     }
@@ -729,23 +734,128 @@ void CheckAndOffer(HWND owner, bool silent) {
             std::wstring msg = std::wstring(L"当前已是最新版本。\n\n本机版本：") + kAppVersion +
                                L"\n线上版本：" + info.version +
                                L"\n\n官网：" + kAppWebsite;
-            MessageBoxW(owner, msg.c_str(), L"在线更新", MB_ICONINFORMATION | MB_OK);
+            MessageBoxW(owner, msg.c_str(), L"在线更新", MB_ICONINFORMATION | MB_OK | MB_TOPMOST | MB_SETFOREGROUND);
         }
         return;
     }
 
+    OfferNewVersion(owner, info);
+}
+
+// ---------------------------------------------------------------- 启动时自动检查更新
+namespace {
+
+std::mutex g_autoMx;
+updater::Info g_pendingInfo;
+bool g_hasPending = false;
+
+std::wstring LastCheckPath() {
+    std::wstring dir = ConfigDir();
+    if (dir.empty()) return std::wstring();
+    return dir + L"\\last_update_check.txt";
+}
+
+std::wstring TodayStamp() {
+    SYSTEMTIME st;
+    GetLocalTime(&st);
+    wchar_t buf[32] = {0};
+    swprintf(buf, 32, L"%04d-%02d-%02d", st.wYear, st.wMonth, st.wDay);
+    return buf;
+}
+
+}  // namespace
+
+bool AutoCheckedToday() {
+    std::wstring p = LastCheckPath();
+    if (p.empty()) return false;
+    FILE* f = _wfopen(p.c_str(), L"rt, ccs=UTF-8");
+    if (!f) return false;
+    wchar_t buf[64] = {0};
+    bool same = false;
+    if (fgetws(buf, 64, f)) {
+        std::wstring s(buf);
+        while (!s.empty() && (s.back() == L'\r' || s.back() == L'\n' || s.back() == L' ')) s.pop_back();
+        same = (s == TodayStamp());
+    }
+    fclose(f);
+    return same;
+}
+
+static void MarkCheckedToday() {
+    std::wstring p = LastCheckPath();
+    if (p.empty()) return;
+    FILE* f = _wfopen(p.c_str(), L"wt, ccs=UTF-8");
+    if (!f) return;
+    std::wstring s = TodayStamp();
+    fputws(s.c_str(), f);
+    fclose(f);
+}
+
+void StartAutoCheck(HWND host, int delayMs) {
+    // 自测实例（换过配置目录/桌面目录）不联网检查，避免干扰脚本与真实统计；
+    // 要测「启动自动检查」这条链路可设 FEIZHUO_DESKBOX_ALLOW_AUTOCHECK=1 放行
+    wchar_t ov[MAX_PATH] = {0};
+    wchar_t allow[MAX_PATH] = {0};
+    bool allowTest = GetEnvironmentVariableW(L"FEIZHUO_DESKBOX_ALLOW_AUTOCHECK", allow, MAX_PATH) &&
+                     allow[0] && wcscmp(allow, L"0") != 0;
+    if (!allowTest && GetEnvironmentVariableW(L"FEIZHUO_DESKBOX_CFG", ov, MAX_PATH) && ov[0]) {
+        Log(L"自动检查更新：测试配置下已跳过");
+        return;
+    }
+    std::thread([host, delayMs]() {
+        Sleep((DWORD)(delayMs < 0 ? 0 : delayMs));
+        if (AutoCheckedToday()) {
+            Log(L"自动检查更新：今天已查过，跳过");
+            return;
+        }
+        updater::Info info = updater::Check();
+        MarkCheckedToday();
+        if (!info.error.empty()) {
+            Log(L"自动检查更新失败（静默）：%ls", info.error.c_str());
+            return;
+        }
+        int cmp = updater::CompareVersion(info.version, kAppVersion);
+        if (cmp <= 0) {
+            Log(L"自动检查更新：已是最新（本机 %ls / 线上 %ls）", kAppVersion, info.version.c_str());
+            return;
+        }
+        Log(L"自动检查更新：发现新版本 %ls，等待用户确认", info.version.c_str());
+        {
+            std::lock_guard<std::mutex> lk(g_autoMx);
+            g_pendingInfo = info;
+            g_hasPending = true;
+        }
+        if (host && IsWindow(host)) PostMessageW(host, WM_DESKBOX_UPDATE_READY, 0, 0);
+    }).detach();
+}
+
+void OfferPendingUpdate(HWND owner) {
+    updater::Info info;
+    {
+        std::lock_guard<std::mutex> lk(g_autoMx);
+        if (!g_hasPending) return;
+        info = g_pendingInfo;
+        g_hasPending = false;
+        g_pendingInfo = updater::Info();
+    }
+    OfferNewVersion(owner, info);
+}
+
+// 「发现新版本 N」确认框 + 下载 + 自我替换（手动检查与启动自动检查共用）
+static void OfferNewVersion(HWND owner, const Info& info) {
+    HCURSOR old = nullptr;
     std::wstring msg = L"发现新版本 " + info.version + L"（本机 " + kAppVersion + L"）。";
     if (!info.notes.empty()) msg += L"\n\n更新内容：" + info.notes;
     msg += L"\n\n现在下载并自动更新吗？更新时程序会自动重启。";
     if (MessageBoxW(owner, msg.c_str(), L"发现新版本",
-                    MB_ICONQUESTION | MB_YESNO) != IDYES)
+                    MB_ICONQUESTION | MB_YESNO | MB_TOPMOST | MB_SETFOREGROUND) != IDYES)
         return;
 
     if (info.url.empty()) {
         MessageBoxW(owner,
                     (L"这次更新没有提供直接下载地址，请到官网下载最新版本：\n" +
                      std::wstring(kAppWebsite)).c_str(),
-                    L"在线更新", MB_ICONINFORMATION | MB_OK);
+                    L"在线更新", MB_ICONINFORMATION | MB_OK | MB_TOPMOST | MB_SETFOREGROUND);
         LinkToSite(owner);
         return;
     }
@@ -756,15 +866,15 @@ void CheckAndOffer(HWND owner, bool silent) {
     SetCursor(old);
     if (!ok) {
         MessageBoxW(owner, (L"下载失败：" + err + L"\n\n请到官网手动下载：" + kAppWebsite).c_str(),
-                    L"在线更新", MB_ICONERROR | MB_OK);
+                    L"在线更新", MB_ICONERROR | MB_OK | MB_TOPMOST | MB_SETFOREGROUND);
         return;
     }
     if (!ApplyAndRestart(saved, err)) {
-        MessageBoxW(owner, (L"启动更新失败：" + err).c_str(), L"在线更新", MB_ICONERROR | MB_OK);
+        MessageBoxW(owner, (L"启动更新失败：" + err).c_str(), L"在线更新", MB_ICONERROR | MB_OK | MB_TOPMOST | MB_SETFOREGROUND);
         return;
     }
     MessageBoxW(owner, L"更新包已下载，程序将退出并自动替换为新版本。", L"在线更新",
-                MB_ICONINFORMATION | MB_OK);
+                MB_ICONINFORMATION | MB_OK | MB_TOPMOST | MB_SETFOREGROUND);
     HWND host = GetParent(owner);
     if (owner) PostMessageW(owner, WM_CLOSE, 0, 0);
     if (host) PostMessageW(host, WM_CLOSE, 0, 0);

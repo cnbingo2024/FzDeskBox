@@ -1,9 +1,9 @@
 {
-  "version": "23.2.3",
-  "date": "2026-12-28",
-  "notes": "关于我们英文名统一为 FzDeskBox；中文名去掉「飞卓」前缀",
-  "url": "https://tools.80pm.com/fzdeskbox/download/FzDeskBox-23.2.3.exe",
+  "version": "23.2.4",
+  "date": "2026-12-30",
+  "notes": "打开软件后自动检查更新（每天一次、有新版才提示）；发现新版本时置顶弹确认框",
+  "url": "https://tools.80pm.com/fzdeskbox/download/FzDeskBox-23.2.4.exe",
   "page": "https://tools.80pm.com/fzdeskbox/",
-  "zip": "https://tools.80pm.com/fzdeskbox/download/FzDeskBox-23.2.3.zip",
-  "setup": "https://tools.80pm.com/fzdeskbox/download/FzDeskBox-23.2.3-Setup.exe"
+  "zip": "https://tools.80pm.com/fzdeskbox/download/FzDeskBox-23.2.4.zip",
+  "setup": "https://tools.80pm.com/fzdeskbox/download/FzDeskBox-23.2.4-Setup.exe"
 }
